@@ -3,6 +3,10 @@
 Saved XFCE desktop appearance for MiniOS 6 (Debian 13) and an OpenCode agent
 that can reproduce it on a fresh MiniOS installation.
 
+![Reference MiniOS desktop](docs/reference.png)
+
+_Reference look on MiniOS 6 (1920x1080)._
+
 Reference look:
 
 - **GTK / XFWM theme:** [Nordic-darker](https://github.com/EliverLara/Nordic)
@@ -99,6 +103,7 @@ assets/
   fonts/JetBrainsMono-2.304/            Full JetBrains Mono fonts + OFL
   themes/Nordic-darker/                 Complete Nordic-darker GTK/XFWM theme
   wallpapers/nord_valley.png            Wallpaper
+docs/reference.png                     Reference screenshot
 config/
   autostart/Plank.desktop               Start Plank in XFCE
   autostart/xfce4-panel.desktop         XFCE panel autostart entry
