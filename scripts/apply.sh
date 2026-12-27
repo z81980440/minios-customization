@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Apply the saved MiniOS XFCE desktop customization.
+# Apply the saved XFCE desktop customization (MiniOS reference look) to any
+# Linux XFCE desktop.
 #
 # Usage:
-#   ./scripts/apply.sh [--dry-run] [--no-apt] [--no-restart] [--install-dock-apps]
+#   ./scripts/apply.sh [--dry-run] [--no-packages] [--no-restart] [--install-dock-apps]
 #
 # Safe to re-run. Existing appearance files are backed up under
 # ~/.local/state/minios-customization/backups/ before being replaced.
@@ -16,20 +17,25 @@ ASSETS_DIR="$REPO_ROOT/assets"
 CONFIG_DIR="$REPO_ROOT/config"
 
 DRY_RUN=0
-NO_APT=0
+NO_PACKAGES=0
 NO_RESTART=0
 INSTALL_DOCK_APPS=0
+PM_UPDATED=0
 
 usage() {
     cat <<'EOF'
-Apply the saved MiniOS XFCE desktop customization.
+Apply the saved XFCE desktop customization to the current XFCE desktop.
+
+Works on MiniOS and other Linux XFCE desktops (apt, dnf, yum, pacman,
+zypper, or apk). Missing packages are installed best-effort; bundled theme,
+fonts, wallpaper, and configs are always local.
 
 Options:
   --dry-run             Print actions without changing anything
-  --no-apt              Do not install missing apt packages
+  --no-packages         Do not install missing system packages (alias: --no-apt)
   --no-restart          Write configs but do not restart desktop components
   --install-dock-apps   Also install optional dock apps (VLC, OBS Studio, Chrome)
-                        that may not exist on a fresh MiniOS image
+                        when they are missing
   -h, --help            Show this help
 EOF
 }
@@ -37,7 +43,7 @@ EOF
 for arg in "$@"; do
     case "$arg" in
         --dry-run) DRY_RUN=1 ;;
-        --no-apt) NO_APT=1 ;;
+        --no-packages|--no-apt) NO_PACKAGES=1 ;;
         --no-restart) NO_RESTART=1 ;;
         --install-dock-apps) INSTALL_DOCK_APPS=1 ;;
         -h|--help) usage; exit 0 ;;
@@ -59,7 +65,7 @@ run() {
 
 if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
     echo "error: run this script as the normal desktop user, not as root/sudo." >&2
-    echo "       The script uses sudo only for apt package installation." >&2
+    echo "       The script uses sudo only for system package installation." >&2
     exit 1
 fi
 : "${HOME:?HOME must be set}"
@@ -79,8 +85,11 @@ fi
 for required in \
     "$ASSETS_DIR/themes/Nordic-darker/index.theme" \
     "$ASSETS_DIR/fonts/JetBrainsMono-2.304/JetBrainsMono-Regular.ttf" \
+    "$ASSETS_DIR/fonts/Inter/Inter-Bold.otf" \
     "$ASSETS_DIR/wallpapers/nord_valley.png" \
+    "$CONFIG_DIR/alacritty/alacritty.toml" \
     "$CONFIG_DIR/gtk-3.0/gtk.css" \
+    "$CONFIG_DIR/xfce4/helpers/alacritty.desktop" \
     "$CONFIG_DIR/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml" \
     "$CONFIG_DIR/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml" \
     "$CONFIG_DIR/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" \
@@ -92,44 +101,154 @@ for required in \
     fi
 done
 
-PACKAGES=(
-    papirus-icon-theme
-    plank
-    breeze-cursor-theme
-    fonts-inter-minimal
-    fonts-jetbrains-mono-minimal
-)
-
-ensure_packages() {
-    local missing=()
-    local pkg
-    for pkg in "$@"; do
-        if ! dpkg -s "$pkg" >/dev/null 2>&1; then
-            missing+=("$pkg")
+detect_package_manager() {
+    local pm
+    for pm in apt-get dnf yum pacman zypper apk; do
+        if command -v "$pm" >/dev/null 2>&1; then
+            printf '%s\n' "$pm"
+            return 0
         fi
     done
+    return 1
+}
+
+pm_update() {
+    local pm="$1"
+    if (( DRY_RUN )); then
+        printf '+ sudo %s update\n' "$pm"
+        return 0
+    fi
+    case "$pm" in
+        apt-get) sudo apt-get update ;;
+        pacman) sudo pacman -Sy --noconfirm ;;
+        *) : ;;
+    esac
+}
+
+pm_install() {
+    local pm="$1"
+    shift
+    if (( DRY_RUN )); then
+        printf '+ sudo %s install' "$pm"
+        printf ' %q' "$@"
+        printf '\n'
+        return 0
+    fi
+    case "$pm" in
+        apt-get) sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$@" ;;
+        dnf) sudo dnf install -y "$@" ;;
+        yum) sudo yum install -y "$@" ;;
+        pacman) sudo pacman -S --needed --noconfirm "$@" ;;
+        zypper) sudo zypper install -y "$@" ;;
+        apk) sudo apk add "$@" ;;
+        *) return 1 ;;
+    esac
+}
+
+pm_prepare() {
+    local pm="$1"
+    if [[ "$pm" == "apt-get" && $PM_UPDATED -eq 0 ]]; then
+        pm_update "$pm" || warn "package index update failed; continuing"
+        PM_UPDATED=1
+    fi
+    if [[ "$pm" == "pacman" && $PM_UPDATED -eq 0 ]]; then
+        pm_update "$pm" || warn "package index update failed; continuing"
+        PM_UPDATED=1
+    fi
+}
+
+missing_dependencies() {
+    if [[ ! -f /usr/share/icons/Papirus-Dark/index.theme && ! -f "$HOME/.local/share/icons/Papirus-Dark/index.theme" ]]; then
+        printf '%s\n' "papirus-icon-theme"
+    fi
+    if ! command -v plank >/dev/null 2>&1; then
+        printf '%s\n' "plank"
+    fi
+    if [[ ! -d /usr/share/icons/Breeze_Light && ! -d "$HOME/.local/share/icons/Breeze_Light" ]]; then
+        printf '%s\n' "breeze-cursor-theme"
+    fi
+    if ! command -v alacritty >/dev/null 2>&1; then
+        printf '%s\n' "alacritty"
+    fi
+}
+
+package_candidates() {
+    local pm="$1" logical="$2"
+    case "$pm:$logical" in
+        *:papirus-icon-theme) printf '%s\n' papirus-icon-theme ;;
+        *:plank) printf '%s\n' plank ;;
+        *:alacritty) printf '%s\n' alacritty ;;
+        apt-get:breeze-cursor-theme) printf '%s\n' breeze-cursor-theme breeze-icon-theme ;;
+        dnf:breeze-cursor-theme|yum:breeze-cursor-theme|zypper:breeze-cursor-theme)
+            printf '%s\n' breeze-cursor-theme breeze-icon-theme breeze breeze5-cursors ;;
+        pacman:breeze-cursor-theme) printf '%s\n' breeze-cursors breeze-icons breeze ;;
+        apk:breeze-cursor-theme) printf '%s\n' breeze breeze-cursors breeze-icons ;;
+        *) printf '%s\n' "$logical" ;;
+    esac
+}
+
+install_named_packages() {
+    local packages=("$@")
+    local pm
+    if (( NO_PACKAGES )); then
+        warn "missing packages (skipped due to --no-packages): ${packages[*]}"
+        return 1
+    fi
+    pm="$(detect_package_manager)" || {
+        warn "no supported package manager found; install manually: ${packages[*]}"
+        return 1
+    }
+    pm_prepare "$pm"
+    local pkg failed=0
+    for pkg in "${packages[@]}"; do
+        if ! pm_install "$pm" "$pkg"; then
+            warn "failed to install package '$pkg' with $pm"
+            failed=1
+        fi
+    done
+    return "$failed"
+}
+
+ensure_dependencies() {
+    local missing=()
+    mapfile -t missing < <(missing_dependencies)
     if (( ${#missing[@]} == 0 )); then
         return 0
     fi
-    if (( NO_APT )); then
-        warn "missing packages (skipped due to --no-apt): ${missing[*]}"
+    if (( NO_PACKAGES )); then
+        warn "missing dependencies (skipped due to --no-packages): ${missing[*]}"
         return 1
     fi
-    log "Installing packages: ${missing[*]}"
-    if (( DRY_RUN )); then
-        printf '+ sudo apt-get update\n'
-        printf '+ sudo apt-get install -y'
-        printf ' %q' "${missing[@]}"
-        printf '\n'
-    else
-        sudo apt-get update
-        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}"
-    fi
+    local pm
+    pm="$(detect_package_manager)" || {
+        warn "no supported package manager found; missing dependencies: ${missing[*]}"
+        return 1
+    }
+    pm_prepare "$pm"
+    log "Installing missing dependencies with $pm: ${missing[*]}"
+    local logical candidate failed=0
+    local -a candidates=()
+    for logical in "${missing[@]}"; do
+        mapfile -t candidates < <(package_candidates "$pm" "$logical")
+        local installed=0
+        for candidate in "${candidates[@]}"; do
+            if pm_install "$pm" "$candidate"; then
+                installed=1
+                break
+            fi
+            warn "package '$candidate' failed; trying next fallback for $logical"
+        done
+        if (( ! installed )); then
+            warn "could not install '$logical' with $pm; install it manually if needed"
+            failed=1
+        fi
+    done
+    return "$failed"
 }
 
 install_dock_apps() {
     log "Installing optional dock applications (VLC, OBS Studio, Google Chrome)"
-    ensure_packages vlc obs-studio || true
+    install_named_packages vlc obs-studio || true
 
     if [[ -f /usr/share/applications/com.google.Chrome.desktop ]]; then
         return 0
@@ -138,16 +257,30 @@ install_dock_apps() {
         echo '+ download and install google-chrome-stable_current_amd64.deb'
         return 0
     fi
-    if (( NO_APT )); then
-        warn "Google Chrome is missing (skipped due to --no-apt)"
+    if (( NO_PACKAGES )); then
+        warn "Google Chrome is missing (skipped due to --no-packages)"
         return 0
     fi
+    local pm
+    pm="$(detect_package_manager || true)"
+    case "$pm" in
+        apt-get|dnf|yum) ;;
+        *)
+            warn "Google Chrome .deb install is apt/dnf-only; install Chrome manually for the full dock"
+            return 0
+            ;;
+    esac
     local tmpdir
     tmpdir="$(mktemp -d)"
     if curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
         -o "$tmpdir/google-chrome-stable_current_amd64.deb"; then
-        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$tmpdir/google-chrome-stable_current_amd64.deb" || \
-            warn "Google Chrome installation failed; dock will omit Chrome"
+        if [[ "$pm" == "apt-get" ]]; then
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$tmpdir/google-chrome-stable_current_amd64.deb" || \
+                warn "Google Chrome installation failed; dock will omit Chrome"
+        else
+            sudo "$pm" install -y "$tmpdir/google-chrome-stable_current_amd64.deb" || \
+                warn "Google Chrome installation failed; dock will omit Chrome"
+        fi
     else
         warn "could not download Google Chrome; dock will omit Chrome"
     fi
@@ -165,14 +298,17 @@ backup_existing() {
     mkdir -p "$backup_dir"
     local rel
     for rel in \
+        .config/alacritty/alacritty.toml \
         .config/gtk-3.0/gtk.css \
+        .config/xfce4/helpers.rc \
         .config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
         .config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml \
         .config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml \
         .config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml \
         .config/plank \
         .config/autostart/Plank.desktop \
-        .config/autostart/xfce4-panel.desktop; do
+        .config/autostart/xfce4-panel.desktop \
+        .local/share/xfce4/helpers/alacritty.desktop; do
         if [[ -e "$HOME/$rel" ]]; then
             mkdir -p "$backup_dir/$(dirname "$rel")"
             cp -a "$HOME/$rel" "$backup_dir/$rel"
@@ -199,17 +335,24 @@ install_theme_fonts_wallpaper_css() {
         cp -a "$ASSETS_DIR/themes/Nordic-darker" "$theme_dest"
     fi
 
-    log "Installing JetBrains Mono fonts"
+    log "Installing JetBrains Mono and Inter fonts"
     local font_dest="$HOME/.local/share/fonts/JetBrainsMono-2.304"
+    local inter_dest="$HOME/.local/share/fonts/Inter"
     if (( DRY_RUN )); then
         run mkdir -p "$(dirname "$font_dest")"
         run rm -rf "$font_dest"
         run cp -a "$ASSETS_DIR/fonts/JetBrainsMono-2.304" "$font_dest"
+        run mkdir -p "$(dirname "$inter_dest")"
+        run rm -rf "$inter_dest"
+        run cp -a "$ASSETS_DIR/fonts/Inter" "$inter_dest"
         run fc-cache -f
     else
         mkdir -p "$(dirname "$font_dest")"
         rm -rf "$font_dest"
         cp -a "$ASSETS_DIR/fonts/JetBrainsMono-2.304" "$font_dest"
+        mkdir -p "$(dirname "$inter_dest")"
+        rm -rf "$inter_dest"
+        cp -a "$ASSETS_DIR/fonts/Inter" "$inter_dest"
         fc-cache -f >/dev/null 2>&1 || fc-cache -f
     fi
 
@@ -234,6 +377,52 @@ install_theme_fonts_wallpaper_css() {
     else
         mkdir -p "$HOME/.config/gtk-3.0"
         cp -a "$CONFIG_DIR/gtk-3.0/gtk.css" "$HOME/.config/gtk-3.0/gtk.css"
+    fi
+}
+
+configure_alacritty_terminal() {
+    log "Installing Alacritty Nord theme and setting it as default XFCE terminal"
+    if (( DRY_RUN )); then
+        run mkdir -p "$HOME/.config/alacritty"
+        run cp -a "$CONFIG_DIR/alacritty/alacritty.toml" "$HOME/.config/alacritty/alacritty.toml"
+        run mkdir -p "$HOME/.local/share/xfce4/helpers"
+        run cp -a "$CONFIG_DIR/xfce4/helpers/alacritty.desktop" "$HOME/.local/share/xfce4/helpers/alacritty.desktop"
+        echo "+ set TerminalEmulator=alacritty in $HOME/.config/xfce4/helpers.rc"
+    else
+        mkdir -p "$HOME/.config/alacritty"
+        cp -a "$CONFIG_DIR/alacritty/alacritty.toml" "$HOME/.config/alacritty/alacritty.toml"
+        mkdir -p "$HOME/.local/share/xfce4/helpers"
+        cp -a "$CONFIG_DIR/xfce4/helpers/alacritty.desktop" "$HOME/.local/share/xfce4/helpers/alacritty.desktop"
+
+        local helpers="$HOME/.config/xfce4/helpers.rc"
+        mkdir -p "$(dirname "$helpers")"
+        if [[ -f "$helpers" ]]; then
+            if grep -q '^TerminalEmulator=' "$helpers"; then
+                sed -i 's/^TerminalEmulator=.*/TerminalEmulator=alacritty/' "$helpers"
+            else
+                if [[ -s "$helpers" && -n "$(tail -c 1 "$helpers")" ]]; then
+                    printf '\n' >>"$helpers"
+                fi
+                printf 'TerminalEmulator=alacritty\n' >>"$helpers"
+            fi
+        else
+            printf 'TerminalEmulator=alacritty\n' >"$helpers"
+        fi
+    fi
+
+    # On Debian-style systems also point x-terminal-emulator at Alacritty when
+    # it is registered as an alternative.
+    if command -v update-alternatives >/dev/null 2>&1 && command -v alacritty >/dev/null 2>&1; then
+        local alacritty_bin
+        alacritty_bin="$(command -v alacritty)"
+        if update-alternatives --list x-terminal-emulator 2>/dev/null | grep -qx "$alacritty_bin"; then
+            if (( DRY_RUN )); then
+                printf '+ sudo update-alternatives --set x-terminal-emulator %q\n' "$alacritty_bin"
+            else
+                sudo update-alternatives --set x-terminal-emulator "$alacritty_bin" >/dev/null 2>&1 || \
+                    warn "could not set x-terminal-emulator alternative to $alacritty_bin"
+            fi
+        fi
     fi
 }
 
@@ -313,7 +502,14 @@ restart_xfce_components() {
     fi
     if command -v xfwm4 >/dev/null 2>&1; then
         (setsid xfwm4 --replace >/dev/null 2>&1 </dev/null &) || true
-        sleep 1
+        sleep 2
+        # An exiting older xfwm4 can briefly write back its cached layout;
+        # re-assert the few saved appearance keys once the new WM is settled.
+        if command -v xfconf-query >/dev/null 2>&1; then
+            xfconf-query -c xfwm4 -p /general/theme -s "Nordic-darker" >/dev/null 2>&1 || true
+            xfconf-query -c xfwm4 -p /general/button_layout -s "|HMC" >/dev/null 2>&1 || true
+            xfconf-query -c xfwm4 -p /general/title_font -s "Inter Bold 9" >/dev/null 2>&1 || true
+        fi
     fi
     if pgrep -x xfce4-panel >/dev/null 2>&1; then
         xfce4-panel --restart >/dev/null 2>&1 || true
@@ -434,18 +630,19 @@ configure_plank() {
     fi
 }
 
-log "MiniOS customization from $REPO_ROOT"
+log "XFCE customization from $REPO_ROOT"
 if (( DRY_RUN )); then
     log "Dry run: no changes will be made"
 fi
 
-ensure_packages "${PACKAGES[@]}" || warn "continuing with existing packages; missing packages may limit the look"
+ensure_dependencies || warn "continuing with existing packages; missing packages may limit the look"
 if (( INSTALL_DOCK_APPS )); then
     install_dock_apps
 fi
 
 backup_existing
 install_theme_fonts_wallpaper_css
+configure_alacritty_terminal
 apply_xfce_settings
 restart_xfce_components
 configure_plank

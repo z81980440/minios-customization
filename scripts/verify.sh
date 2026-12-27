@@ -59,6 +59,11 @@ if command -v fc-list >/dev/null 2>&1; then
     else
         fail "JetBrains Mono Light style missing"
     fi
+    if fc-list : family 2>/dev/null | grep -qi '^Inter\|Inter'; then
+        pass "Inter font available"
+    else
+        fail "Inter font missing"
+    fi
 else
     fail "fc-list not found"
 fi
@@ -78,6 +83,39 @@ if [[ -f "$HOME/.config/gtk-3.0/gtk.css" ]] && grep -q '\.xfce4-panel\.panel\.pa
     pass "Custom GTK panel stylesheet installed"
 else
     fail "Custom GTK panel stylesheet missing or incomplete"
+fi
+
+echo "== Terminal / Alacritty =="
+if command -v alacritty >/dev/null 2>&1; then
+    pass "Alacritty installed"
+else
+    fail "Alacritty not installed"
+fi
+
+if [[ -f "$HOME/.config/alacritty/alacritty.toml" ]] && grep -q '#2E3440' "$HOME/.config/alacritty/alacritty.toml"; then
+    pass "Alacritty Nord theme config installed"
+else
+    fail "Alacritty Nord theme config missing"
+fi
+
+if [[ -f "$HOME/.local/share/xfce4/helpers/alacritty.desktop" || -f /usr/share/xfce4/helpers/alacritty.desktop ]]; then
+    pass "XFCE Alacritty terminal helper installed"
+else
+    fail "XFCE Alacritty terminal helper missing"
+fi
+
+if [[ -f "$HOME/.config/xfce4/helpers.rc" ]] && grep -qx 'TerminalEmulator=alacritty' "$HOME/.config/xfce4/helpers.rc"; then
+    pass "XFCE default terminal is Alacritty"
+else
+    fail "XFCE default terminal is not Alacritty in helpers.rc"
+fi
+
+if command -v update-alternatives >/dev/null 2>&1 && command -v alacritty >/dev/null 2>&1; then
+    alacritty_bin="$(command -v alacritty)"
+    if update-alternatives --list x-terminal-emulator 2>/dev/null | grep -qx "$alacritty_bin"; then
+        alt_current="$(update-alternatives --query x-terminal-emulator 2>/dev/null | sed -n 's/^Value: //p' | head -n1)"
+        check_eq "x-terminal-emulator alternative" "$alacritty_bin" "$alt_current"
+    fi
 fi
 
 echo "== XFCE settings =="

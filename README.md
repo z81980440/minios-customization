@@ -1,7 +1,8 @@
-# MiniOS Customization
+# MiniOS / XFCE Customization
 
-Saved XFCE desktop appearance for MiniOS 6 (Debian 13) and an OpenCode agent
-that can reproduce it on a fresh MiniOS installation.
+Saved XFCE desktop appearance (reference: MiniOS 6 / Debian 13) and an
+OpenCode agent that can reproduce it on any Linux XFCE desktop, including a
+fresh MiniOS installation.
 
 ![Reference MiniOS desktop](docs/reference.png)
 
@@ -11,11 +12,13 @@ Reference look:
 
 - **GTK / XFWM theme:** [Nordic-darker](https://github.com/EliverLara/Nordic)
   (bundled under `assets/themes/Nordic-darker`, GPLv3 license included)
-- **Icon theme:** Papirus-Dark (`papirus-icon-theme` apt package)
+- **Icon theme:** Papirus-Dark (`papirus-icon-theme`)
 - **Cursor:** Breeze_Light, 24px (`breeze-cursor-theme`)
-- **Fonts:** JetBrains Mono 2.304 (bundled, SIL OFL), global `JetBrains Mono 9`,
-  panel clocks `JetBrains Mono 10`, window titles `Inter Bold 9`
-  (`fonts-inter-minimal`)
+- **Fonts:** JetBrains Mono 2.304 and Inter (both bundled, SIL OFL), global
+  `JetBrains Mono 9`, panel clocks `JetBrains Mono 10`, window titles
+  `Inter Bold 9`
+- **Terminal:** Alacritty with the Nord color theme (`assets/...` config) set
+  as the default XFCE terminal
 - **Wallpaper:** `nord_valley.png` 3840x2160, zoomed on all workspaces;
   desktop icons hidden
 - **Top panel:** single 24px full-width black XFCE panel with Whisker menu,
@@ -28,7 +31,7 @@ Reference look:
 - **Panel CSS:** `~/.config/gtk-3.0/gtk.css` paints the panel deep black and
   adds spacing before the tray.
 
-## Quick start on a fresh MiniOS
+## Quick start (any XFCE desktop)
 
 ```bash
 git clone https://github.com/z81980440/minios-customization.git ~/minios-customization
@@ -36,6 +39,14 @@ cd ~/minios-customization
 ./scripts/apply.sh
 ./scripts/verify.sh
 ```
+
+The target can be MiniOS or any other Linux XFCE desktop (Debian/Ubuntu,
+Fedora, Arch, openSUSE, Alpine, etc.). The bundled theme, fonts, wallpaper,
+and configs work locally; missing dependencies (Papirus-Dark, Plank,
+Breeze_Light cursor, Alacritty) are installed best-effort with the detected
+package manager (`apt-get`, `dnf`, `yum`, `pacman`, `zypper`, or `apk`). If a
+package is unavailable, install it manually and re-run or use
+`--no-packages`.
 
 Then log out and back in once if the panel or dock ever need a fresh session.
 Existing appearance files are backed up under
@@ -49,9 +60,9 @@ order for the apps that exist. To install all of them:
 ./scripts/apply.sh --install-dock-apps
 ```
 
-`--install-dock-apps` installs VLC and OBS Studio from apt and downloads Google
-Chrome from Google's official `.deb` URL. Ask before running it if the user has
-not requested those apps.
+`--install-dock-apps` installs VLC and OBS Studio with the package manager and
+downloads Google Chrome from Google's official `.deb` URL on apt/dnf systems.
+Ask before running it if the user has not requested those apps.
 
 ### Using the OpenCode agent
 
@@ -66,13 +77,13 @@ The repository includes a project agent at
 select the `minios-customizer` agent (it is available as both primary and
 subagent) and ask it to apply the customization, for example:
 
-> Apply this repo's MiniOS desktop customization to this fresh MiniOS.
+> Apply this repo's XFCE desktop customization to this desktop.
 
 You can also ask the normal Build agent to use the `minios-customizer`
 subagent, or run it non-interactively from the repo directory:
 
 ```bash
-opencode run --agent minios-customizer "Apply this repo's MiniOS desktop customization."
+opencode run --agent minios-customizer "Apply this repo's XFCE desktop customization."
 ```
 
 The agent runs the two scripts above, reports any skipped optional dock apps,
@@ -82,9 +93,9 @@ and verifies the result.
 
 ```text
 scripts/
-  apply.sh             Idempotent installer for the whole look
+  apply.sh             Idempotent installer for the whole look (any XFCE desktop)
   xfconf_import.py     Replays xfconf per-channel XML into the live xfconf daemon
-  verify.sh            Checks files, xfconf values, panel, wallpaper, and Plank
+  verify.sh            Checks files, terminal, xfconf values, panel, wallpaper, Plank
 ```
 
 `apply.sh` options:
@@ -92,29 +103,35 @@ scripts/
 | Option | Meaning |
 | --- | --- |
 | `--dry-run` | Print every action without modifying the system |
-| `--no-apt` | Do not install missing packages |
+| `--no-packages` | Do not install missing system packages (alias: `--no-apt`) |
 | `--no-restart` | Write configs without restarting XFCE/Plank |
 | `--install-dock-apps` | Also install VLC, OBS Studio, and Google Chrome |
 | `-h`, `--help` | Show help |
 
-Requirements: MiniOS/Debian 13 with XFCE and a normal desktop session; sudo is
-used only for apt packages when they are missing. The script does not read or
-copy credentials, SSH keys, browser profiles, or OpenCode auth/service files.
+Requirements: a Linux XFCE desktop session (X11) with `xfconf-query`,
+`xfce4-panel`, `xfwm4`, `xfdesktop`, `gsettings`, and `python3`; sudo is used
+only for system package installation when dependencies are missing. The script
+does not read or copy credentials, SSH keys, browser profiles, or OpenCode
+auth/service files.
 
 ## Repository layout
 
 ```text
 .opencode/agents/minios-customizer.md   OpenCode agent
 assets/
+  fonts/Inter/                          Inter fonts + OFL
   fonts/JetBrainsMono-2.304/            Full JetBrains Mono fonts + OFL
   themes/Nordic-darker/                 Complete Nordic-darker GTK/XFWM theme
   wallpapers/nord_valley.png            Wallpaper
 docs/reference.png                     Reference screenshot
 config/
+  alacritty/alacritty.toml              Alacritty Nord color theme
   autostart/Plank.desktop               Start Plank in XFCE
   autostart/xfce4-panel.desktop         XFCE panel autostart entry
   gtk-3.0/gtk.css                       Deep-black panel overrides
   plank/dock1/launchers/*.dockitem      Pinned dock items
+  xfce4/helpers.rc                      Default terminal setting reference
+  xfce4/helpers/alacritty.desktop       Alacritty XFCE terminal helper
   xfce4/xfconf/xfce-perchannel-xml/
     xsettings.xml                       Theme, icons, cursor, fonts
     xfwm4.xml                           Window manager appearance
@@ -127,17 +144,20 @@ scripts/
 
 ## What `apply.sh` changes
 
-1. Installs missing appearance packages with apt:
-   `papirus-icon-theme`, `plank`, `breeze-cursor-theme`,
-   `fonts-inter-minimal`, `fonts-jetbrains-mono-minimal`.
-2. Copies the bundled theme, fonts, wallpaper, and `gtk.css`.
-3. Re-imports the saved `xsettings`, `xfwm4`, and `xfce4-panel` xfconf channels
-   (replacing the default MiniOS panels with the single top panel).
-4. Sets the desktop wallpaper on every known monitor/workspace and for the
+1. Installs missing dependencies with the available package manager:
+   Papirus-Dark icon theme, Plank, Breeze_Light cursor, and Alacritty.
+2. Copies the bundled theme, JetBrains Mono and Inter fonts, wallpaper, and
+   `gtk.css`.
+3. Installs the Alacritty Nord config and sets `TerminalEmulator=alacritty` in
+   `~/.config/xfce4/helpers.rc` (and sets `x-terminal-emulator` on
+   Debian-style systems when registered).
+4. Re-imports the saved `xsettings`, `xfwm4`, and `xfce4-panel` xfconf channels
+   (replacing existing XFCE panels with the single top panel).
+5. Sets the desktop wallpaper on every known monitor/workspace and for the
    currently connected outputs, hides desktop icons, and reloads `xfdesktop`.
-5. Configures Plank's dock settings and launcher order, installs its autostart
+6. Configures Plank's dock settings and launcher order, installs its autostart
    entry, and starts it.
-6. Restarts `xfsettingsd`, `xfwm4`, `xfce4-panel`, and `xfdesktop` and runs
+7. Restarts `xfsettingsd`, `xfwm4`, `xfce4-panel`, and `xfdesktop` and runs
    `verify.sh`.
 
 ## Restore
