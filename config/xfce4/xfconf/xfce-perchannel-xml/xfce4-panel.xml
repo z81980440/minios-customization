@@ -1,0 +1,153 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<channel name="xfce4-panel" version="1.0">
+  <property name="configver" type="int" value="2"/>
+  <property name="panels" type="array">
+    <value type="int" value="2"/>
+    <property name="dark-mode" type="bool" value="true"/>
+    <property name="panel-2" type="empty">
+      <property name="position" type="string" value="p=11;x=945;y=27"/>
+      <property name="size" type="uint" value="24"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="enable-struts" type="bool" value="true"/>
+      <property name="length" type="double" value="100"/>
+      <property name="border-width" type="uint" value="0"/>
+      <property name="background-style" type="uint" value="1"/>
+      <property name="background-rgba" type="array">
+        <value type="double" value="0"/>
+        <value type="double" value="0"/>
+        <value type="double" value="0"/>
+        <value type="double" value="1"/>
+      </property>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="24"/>
+        <value type="int" value="27"/>
+        <value type="int" value="17"/>
+        <value type="int" value="14"/>
+        <value type="int" value="25"/>
+        <value type="int" value="26"/>
+        <value type="int" value="20"/>
+        <value type="int" value="16"/>
+        <value type="int" value="33"/>
+        <value type="int" value="15"/>
+        <value type="int" value="18"/>
+        <value type="int" value="19"/>
+        <value type="int" value="28"/>
+        <value type="int" value="29"/>
+        <value type="int" value="21"/>
+      </property>
+      <property name="length-adjust" type="bool" value="true"/>
+      <property name="enter-opacity" type="uint" value="100"/>
+      <property name="leave-opacity" type="uint" value="100"/>
+      <property name="icon-size" type="uint" value="0"/>
+    </property>
+  </property>
+  <property name="plugins" type="empty">
+    <property name="plugin-14" type="string" value="separator">
+      <property name="expand" type="bool" value="true"/>
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-15" type="string" value="notification-plugin"/>
+    <property name="plugin-16" type="string" value="separator">
+      <property name="expand" type="bool" value="true"/>
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-17" type="string" value="pager">
+      <property name="rows" type="uint" value="1"/>
+      <property name="workspace-scrolling" type="bool" value="true"/>
+      <property name="wrap-workspaces" type="bool" value="false"/>
+      <property name="miniature-view" type="bool" value="true"/>
+    </property>
+    <property name="plugin-18" type="string" value="screenshooter"/>
+    <property name="plugin-19" type="string" value="pulseaudio">
+      <property name="enable-keyboard-shortcuts" type="bool" value="true"/>
+      <property name="volume-step" type="uint" value="10"/>
+      <property name="rec-indicator-persistent" type="bool" value="false"/>
+      <property name="known-players" type="string" value="firefox-esr;google-chrome;vlc"/>
+    </property>
+    <property name="plugin-20" type="string" value="clock">
+      <property name="show-week-numbers" type="bool" value="true"/>
+      <property name="timezone" type="string" value="Asia/Dhaka"/>
+      <property name="digital-layout" type="uint" value="3"/>
+      <property name="mode" type="uint" value="2"/>
+      <property name="digital-time-font" type="string" value="JetBrains Mono 10"/>
+    </property>
+    <property name="plugin-21" type="string" value="actions">
+      <property name="appearance" type="uint" value="0"/>
+      <property name="items" type="array">
+        <value type="string" value="-lock-screen"/>
+        <value type="string" value="-switch-user"/>
+        <value type="string" value="-separator"/>
+        <value type="string" value="-suspend"/>
+        <value type="string" value="-hibernate"/>
+        <value type="string" value="-hybrid-sleep"/>
+        <value type="string" value="-separator"/>
+        <value type="string" value="+shutdown"/>
+        <value type="string" value="-restart"/>
+        <value type="string" value="-separator"/>
+        <value type="string" value="-logout"/>
+        <value type="string" value="-logout-dialog"/>
+      </property>
+    </property>
+    <property name="plugin-23" type="string" value="separator">
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-24" type="string" value="whiskermenu">
+      <property name="recent" type="array">
+        <value type="string" value="minios-configurator.desktop"/>
+        <value type="string" value="xfce4-settings-editor.desktop"/>
+        <value type="string" value="xfce-session-settings.desktop"/>
+        <value type="string" value="com.obsproject.Studio.desktop"/>
+        <value type="string" value="firefox-esr.desktop"/>
+        <value type="string" value="org.bluesabre.Mugshot.desktop"/>
+        <value type="string" value="xfce4-accessibility-settings.desktop"/>
+        <value type="string" value="rofi-theme-selector.desktop"/>
+        <value type="string" value="rofi.desktop"/>
+        <value type="string" value="plank.desktop"/>
+      </property>
+      <property name="button-icon" type="string" value="applications-all"/>
+    </property>
+    <property name="plugin-25" type="string" value="clock">
+      <property name="digital-layout" type="uint" value="2"/>
+      <property name="digital-date-font" type="string" value="JetBrains Mono 10"/>
+    </property>
+    <property name="plugin-26" type="string" value="separator">
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-27" type="string" value="separator">
+      <property name="style" type="uint" value="1"/>
+      <property name="expand" type="bool" value="false"/>
+    </property>
+    <property name="plugin-28" type="string" value="power-manager-plugin"/>
+    <property name="plugin-29" type="string" value="systray">
+      <property name="known-legacy-items" type="array">
+        <value type="string" value="blueman"/>
+        <value type="string" value="minios_persistence_alert.py"/>
+        <value type="string" value="networkmanager applet"/>
+        <value type="string" value="ethernet network connection “wired connection 2” active"/>
+      </property>
+      <property name="known-items" type="array">
+        <value type="string" value="vlc"/>
+        <value type="string" value="blueman"/>
+        <value type="string" value="obs"/>
+      </property>
+      <property name="icon-size" type="int" value="17"/>
+      <property name="menu-is-primary" type="bool" value="false"/>
+      <property name="symbolic-icons" type="bool" value="false"/>
+      <property name="single-row" type="bool" value="true"/>
+    </property>
+    <property name="plugin-30" type="string" value="separator">
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-31" type="string" value="separator">
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-32" type="string" value="separator">
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-33" type="string" value="xkb">
+      <property name="display-type" type="uint" value="2"/>
+      <property name="display-name" type="uint" value="1"/>
+    </property>
+  </property>
+</channel>

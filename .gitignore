@@ -1,0 +1,21 @@
+# Never commit credentials or personal data
+.env
+.env.*
+*.key
+*.pem
+id_rsa
+id_ed25519
+service.json
+auth.json
+credentials*
+secrets*
+*.secret
+
+# Local junk
+.DS_Store
+*.log
+*.tmp
+
+# Python cache
+__pycache__/
+*.pyc

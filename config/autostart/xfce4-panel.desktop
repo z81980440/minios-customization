@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Xfce Panel
+Comment=Xfce panel
+Exec=xfce4-panel
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-Phase=Panel
+X-GNOME-AutoRestart=false
+X-GNOME-Autostart-Notify=false
+NoDisplay=true
