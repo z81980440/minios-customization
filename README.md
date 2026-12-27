@@ -55,6 +55,12 @@ not requested those apps.
 
 ### Using the OpenCode agent
 
+Install OpenCode first if it is not already available:
+
+```bash
+curl -fsSL https://opencode.ai/install | bash
+```
+
 The repository includes a project agent at
 `.opencode/agents/minios-customizer.md`. In OpenCode started inside this repo,
 select the `minios-customizer` agent (it is available as both primary and
